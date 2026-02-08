@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lottie</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+    :root {
+      --pink-bg: #f6a0d8;
+      --book-blue: #5d5be0;
+      --book-blue-dark: #3d3bcc;
+      --page: #fff7f2;
+      --shadow: rgba(35, 18, 72, 0.25);
+      --narrator-red: #d0202b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #ffd0ef 0%, var(--pink-bg) 60%, #e788c1 100%);
+      font-family: "Press Start 2P", "Trebuchet MS", "Segoe UI", sans-serif;
+      color: #2a1b45;
+    }
+
+    .stage {
+      width: min(920px, 94vw);
+      padding: 32px 0 40px;
+      display: grid;
+      gap: 20px;
+      justify-items: center;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    button {
+      border: 3px solid #3b1b4e;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-weight: 600;
+      background: #ffffff;
+      color: #4c2a64;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    button:hover {
+      transform: translateY(-1px) scale(1.02);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .book-wrap {
+      perspective: 1600px;
+      width: min(720px, 92vw);
+      height: min(480px, 70vh);
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .book {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+    }
+
+    .cover {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, var(--book-blue) 0%, var(--book-blue-dark) 60%, #2b2aa8 100%);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(28, 16, 60, 0.4);
+      transform-origin: left;
+      transform-style: preserve-3d;
+      transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 3;
+      display: grid;
+      place-items: center;
+      color: #f3eaff;
+      text-align: center;
+      padding: 36px 24px;
+    }
+
+    .cover::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: inset 0 0 0 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .pixel-heart {
+      display: grid;
+      grid-template-columns: repeat(10, 12px);
+      grid-template-rows: repeat(8, 12px);
+      gap: 0;
+      align-items: center;
+      justify-content: center;
+      margin: 10px auto 24px;
+      image-rendering: pixelated;
+    }
+
+    .pixel-heart span {
+      width: 12px;
+      height: 12px;
+      background: transparent;
+    }
+
+    .pixel-heart span.filled {
+      background: #ff2d4f;
+      box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    .cover-title {
+      margin: 0;
+      font-size: clamp(1rem, 3vw, 1.4rem);
+      line-height: 1.4;
+    }
+
+    .cover-title .lottie {
+      color: #f5a3ff;
+    }
+
+    .cover p {
+      margin: 10px 0 0;
+      font-size: 0.75rem;
+      opacity: 0.9;
+    }
+
+    .book.open .cover {
+      transform: rotateY(-160deg);
+    }
+
+    .pages {
+      position: absolute;
+      inset: 0;
+      background: var(--page);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px var(--shadow);
+      padding: clamp(20px, 4vw, 36px);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      opacity: 0;
+      transform: translateX(10px);
+      transition: opacity 0.5s ease 0.4s, transform 0.5s ease 0.4s;
+    }
+
+    .book.open .pages {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-weight: 600;
+      color: #4a2e6d;
+    }
+
+    .page-header span {
+      opacity: 0.6;
+      font-size: 0.9rem;
+    }
+
+    .page-body {
+      padding: 12px 4px 4px;
+      font-size: clamp(0.85rem, 2.2vw, 1rem);
+      line-height: 1.7;
+      color: #412050;
+      position: relative;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #c68fd8 transparent;
+    }
+
+    .page-body.narrator {
+      color: var(--narrator-red);
+    }
+
+    .page-body h3 {
+      margin-top: 0;
+      font-size: clamp(1.1rem, 3vw, 1.35rem);
+    }
+
+    .toc-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .toc-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: #fde1f3;
+      color: #5d2f75;
+      font-weight: 600;
+      cursor: pointer;
+      border: 2px solid #c680c7;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .toc-item:hover {
+      transform: translateX(4px);
+      box-shadow: 0 6px 16px rgba(97, 34, 99, 0.2);
+    }
+
+    .page-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: #7c5a9f;
+      opacity: 0.8;
+    }
+
+    .page-turn {
+      position: absolute;
+      inset: 0;
+      background: var(--page);
+      border-radius: 16px;
+      transform-origin: left center;
+      backface-visibility: hidden;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 8px 24px var(--shadow);
+    }
+
+    .page-turn.flip-next {
+      opacity: 1;
+      animation: flipNext 0.9s ease-in-out forwards;
+    }
+
+    .page-turn.flip-prev {
+      opacity: 1;
+      transform-origin: right center;
+      animation: flipPrev 0.9s ease-in-out forwards;
+    }
+
+    @keyframes flipNext {
+      0% {
+        transform: rotateY(0deg);
+      }
+      40% {
+        transform: rotateY(-120deg);
+      }
+      100% {
+        transform: rotateY(-180deg);
+        opacity: 0;
+      }
+    }
+
+    @keyframes flipPrev {
+      0% {
+        transform: rotateY(0deg);
+      }
+      40% {
+        transform: rotateY(120deg);
+      }
+      100% {
+        transform: rotateY(180deg);
+        opacity: 0;
+      }
+    }
+
+    .instruction {
+      font-size: 0.9rem;
+      color: #7e4a9f;
+      margin-top: 4px;
+    }
+
+    .audio-tip {
+      font-size: 0.85rem;
+      color: #6f3c8e;
+      text-align: center;
+    }
+
+    .chapter-image {
+      margin: 14px 0 10px;
+      background: linear-gradient(135deg, #7a7be7 0%, #4a4cc8 100%);
+      border: 3px solid #2f1d4c;
+      border-radius: 10px;
+      height: auto;
+      min-height: 180px;
+      display: grid;
+      place-items: center;
+      color: #f8eaff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      position: relative;
+      overflow: hidden;
+      gap: 8px;
+      padding: 8px;
+    }
+
+    .chapter-image.small {
+      min-height: 160px;
+    }
+
+    .chapter-image .label {
+      background: rgba(0, 0, 0, 0.45);
+      padding: 6px 10px;
+      border: 2px solid #f8eaff;
+      border-radius: 6px;
+      font-size: 0.7rem;
+    }
+
+    .chapter-image img,
+    .lightbox-image img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .zoom-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: #6c3b8b;
+      margin-top: 8px;
+    }
+
+    .zoom-button {
+      border: 2px solid #3b1b4e;
+      background: #fff1ff;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      padding: 6px 10px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .image-stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 8, 32, 0.85);
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 10;
+    }
+
+    .lightbox.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lightbox-content {
+      width: min(720px, 90vw);
+      max-height: 90vh;
+      background: #fef7ff;
+      border: 3px solid #3b1b4e;
+      border-radius: 12px;
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+      overflow: auto;
+    }
+
+    .lightbox-image {
+      max-height: 70vh;
+      border: 3px solid #2f1d4c;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #7a7be7 0%, #4a4cc8 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f8eaff;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      padding: 8px;
+    }
+
+    .lightbox-image img {
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .lightbox-close {
+      justify-self: end;
+    }
+
+    @media (max-width: 640px) {
+      .book-wrap {
+        height: min(420px, 70vh);
+      }
+
+      .page-body {
+        font-size: 0.98rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="controls">
+      <button id="prevPage" disabled>◀</button>
+      <button id="nextPage" disabled>▶</button>
+    </div>
+
+    <section class="book-wrap" aria-label="Livro animado">
+      <div class="book" id="book">
+        <div class="cover" id="cover">
+          <div>
+            <div class="pixel-heart" aria-hidden="true">
+              <span></span><span class="filled"></span><span class="filled"></span><span></span><span></span><span></span><span class="filled"></span><span class="filled"></span><span></span><span></span>
+              <span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span></span>
+              <span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span></span>
+              <span></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span></span><span></span>
+              <span></span><span></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span class="filled"></span><span class="filled"></span><span class="filled"></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span class="filled"></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <h2 class="cover-title">As Aventuras de <span class="lottie">Lottie</span></h2>
+            <p>toque para abrir</p>
+          </div>
+        </div>
+
+        <div class="pages" id="pages">
+          <div class="page-header">
+            <strong id="pageTitle">Página 1</strong>
+            <span id="pageCount">1 / 10</span>
+          </div>
+          <div class="page-body" id="pageBody"></div>
+          <div class="page-footer">
+            <span id="pageFooter">Capítulo inicial</span>
+            <span id="pageNumber">1</span>
+          </div>
+        </div>
+
+        <div class="page-turn" id="pageTurn"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <div class="lightbox-content">
+      <button class="lightbox-close" id="lightboxClose">Fechar</button>
+      <div class="lightbox-image">
+        <img id="lightboxImage" src="" alt="Imagem ampliada" />
+      </div>
+      <p id="lightboxCaption"></p>
+    </div>
+  </div>
+
+  <audio id="audio" preload="auto" loop>
+    <source src="musica.mp3" type="audio/mpeg" />
+  </audio>
+
+  <script>
+    const pages = [
+      {
+        title: "Página 1",
+        footer: "Prólogo",
+        type: "narrator",
+        body: `Existia uma menina, sem rumo, perdida em seu mundinho próprio e apenas querendo se divertir. Afinal, é isso que combina com você, diversão vinda de alguém divertida. E nessa trajetória você viu lhe acontecer muitas coisas, e muitas das vezes acabou sozinha tendo que reprimir o muito do que sentia. E o mais surpreendente é que você se reergueu, e muitas vezes sozinha. E durante esses anos, sempre tentou ser forte muitas vezes sozinha até mesmo pela sua timidez que lhe privava de muitas das coisas. Mas mesmo assim, capítulos inexplicáveis foram escritos pra você.`
+      },
+      {
+        title: "Página 2",
+        footer: "Narrador",
+        type: "narrator",
+        body: `E muitas páginas se abriram e o ciclo vicioso da menina que se aventurava sozinha em meio à escuridão da qual guardava pra sí, se encerrou. E pode ser que ainda tenha altos e baixos, pode ser que a sua trajetória ainda esteja cheia de pedras pelas quais você ainda tenta superar ou vai superar, coisas que você guarda pra sí mesma a 7 chaves, mas saiba que esses novos capítulos do seu livro querem lhe dizer algo: sobre o quanto você é amada. Aproveite.`
+      },
+      {
+        title: "Sumário",
+        footer: "Capítulos",
+        type: "toc",
+        body: ""
+      },
+      {
+        title: "Capítulo Elodie",
+        footer: "Capítulo 1",
+        type: "chapter-image",
+        body: "",
+        imageLabel: "Foto da Elodie",
+        imageText: "",
+        imageSrc: "elodie.jpg",
+        zoomHint: "🔍 Toque na imagem para ver em tela cheia."
+      },
+      {
+        title: "Capítulo Eliza",
+        footer: "Capítulo 2",
+        type: "chapter-image",
+        body: "Nesta página, conte um momento divertido com a Eliza. Pode ser algo engraçado, fofo ou aquela situação inesquecível.",
+        imageLabel: "Foto da Eliza",
+        imageText: "Ale você foi como um sopro de verão na minha vida. Cada dia que tenho você é uma dádiva que Deus me deu, e espero que os segundos com você passem bem devagar pra aproveitarmos cada segundo. Nesse dia quero agradecer por você existir, porque o mundo seria um lugar mais triste se você não estivesse aqui com seu jeitinho. Entre tantas coisas ruins que já me aconteceram nesse rpg, você foi uma das melhores coisas que poderia ter surgido, e isso com certeza supera tudo que eu vivenciei aqui. Que todos os dias, até os bem frios de inverno, sejam bem quentinhos com todas suas piadas, risadas e frases canceláveis, porque se você está aqui tudo é como um dia de verão.",
+        imageSize: "small",
+        imageSrc: "eliza.png",
+        zoomHint: "🔍 Toque na imagem para ver em tela cheia."
+      },
+      {
+        title: "Capítulo Ethan",
+        footer: "Capítulo 3",
+        type: "chapter",
+        body: "“Alessa, ligar o ar da sala.” Como é bom ter uma empregada particular, né? KKKKKKK Brincadeiras à parte… é incrível como, em tão pouco tempo, você ganhou um espaço tão grande no meu coração e virou parte da minha rotina. As mensagens de bom dia e boa noite, os planos completamente aleatórios, ganhar dinheiro com puta de IA, morar em Portugal nas escadarias do seu prédio, roubar seu gato (continua firmíssimo nos planos)  e tantas outras loucuras que, sem a gente perceber, foram criando algo bonito, leve e verdadeiro. Confesso que não foi fácil te conquistar. Tive que sofrer um pouquinho. Muita gente dizia que, com a minha fama de quem não presta, pega todas e por aí vai, eu ia levar um fora histórico. E você fazia questão de ENFATIZAR isso. Mas quando a gente ama de verdade, a gente insiste, aprende, muda e cresce, mesmo sendo odiado IMENSAMENTE no começo. Tudo valeu a pena, cada tentativa, cada conversa, cada passo. E olha onde isso nos trouxe… Ethan e Lottie. Um amor improvável, inesperado, cheio de ironia, risadas, implicâncias e, acima de tudo, carinho. Um amor que deu certo e que vai continuar dando, porque é construído todos os dias, com cuidado, paciência e muito amor, do nosso jeito. Hoje eu só quero te desejar muitos anos de vida, cheios de saúde, paz e felicidade. Que você continue sendo exatamente quem é: odiando a maior parte das pessoas do mundo, amando profundamente os animais e encantando quem tem a sorte de te conhecer. Que todos os seus sonhos se realizem , você vai conquistar coisas incríveis, e eu quero estar ao seu lado em cada uma delas. Aproveita muito o seu dia. Receba meu beijo e meu abraço virtual (coisa de gay do caralho), mas cheios de amor. Eu amo você mais do que consigo explicar. Feliz aniversário, meu amor. Te amo."
+      },
+      {
+        title: "Capítulo Richard",
+        footer: "Capítulo 4",
+        type: "chapter",
+        body: "É Lottie, chegou o dia, aquele que você sabe que irei reclamar por você ser mais velha que eu, o que não faz sentido porque sou o irmão mais velho!! mas enfim. Quando nos conhecemos foi tudo muito rápido mas sinceramente eu sabia que seriamos bons amigos, e a verdade é que você não é só minha irmã mas também a melhor amiga com quem mais gostei passar o tempo. Sua presença e amizade me fizeram ser eu mesmo, agir e brincar com liberdade. Nunca saberemos o dia do amanhã e é por isso que guardo nossas brincadeiras e momentos com carinho, sejam eles enquanto jogávamos Marvel Rivals - você com aquela esquila até que fui obrigando você a aprender jogar com outros personagens ( contra a sua vontade mas isso a gente ignora ), de termos começado a assistir Suits, ficar adivinhando com quem o Mike ficaria, das palhaçadas do Louis, das frases reflexivas do Harvey, então lembre-se que vencedores não arrumam desculpa quando o outro lado joga, vencedores não culpam a bola, lixeira ou o vento de uma sala fechada, e claro, nunca vá a um julgamento se não for para ganhar. Não podia deixar de citar o Mentalista ( literalmente eu ) com você, se esqueceu o que significa ? tudo bem, eu lembro você. MENTALISTA / ' men - ta - lista / substantivo: Alguém que usa acuidade mental , hipnose e ou sugestão. Mestre na manipulação de pensamentos e comportamento. Lembre-se, paus e pedras podem quebrar os seus ossos mas palavras não podem te machucar! Eu não vou citar Gotham e sua admiração pelo Anão Boiola vulgo Pinguim mas como um certo Homem Morcego já disse - Não é quem você é por dentro mas sim o que você faz, que te define. Em Star Wars: Episódio III mostra que o esforço para impedir um evento pode ser exatamente o que o torna inevitável, mas não leve isso de forma tão literal, por favor. Traga paz, liberdade e justiça para si mesma mas vá com calma e seja paciente, impérios não são construídos da noite para o dia. Já como uma caçadora Grimm, siga sua linhagem - Os Wesen estão por aí então tome cuidado, mas se por acaso encontrar algum relojoeiro Bludbad chamado Monroe, talvez ele possa te ajudar. Espero que algo neste texto lhe ajude de alguma forma, te faça lembrar dos momentos bons que tivemos e espero que possamos ter outros! Seu aniversário é de longe uma data que não poderia ser esquecida, e claro, você é importante até aqui no interior de Minas Gerais🧀! Que não só hoje mas todos os dias sejam incríveis, que você continue crescendo e sendo a pessoa doce e meiga que conheço, aquela pessoa que se importa com os mais próximos e que realmente merece tudo de bom. Fico muito feliz em ter te conhecido, e eu te desejo do fundo do coração um Feliz Aniversário!"
+      },
+      {
+        title: "Capítulo Giselle",
+        footer: "Capítulo 5",
+        type: "chapter-double",
+        body: "",
+        images: [
+          { label: "Foto da Giselle 1", caption: "", src: "giselle-1.jpg" },
+          { label: "Foto da Giselle 2", caption: "", src: "giselle-2.jpg" }
+        ]
+      },
+      {
+        title: "Capítulo Kael",
+        footer: "Capítulo 6",
+        type: "chapter-gallery",
+        body: "",
+        gallery: [
+          { label: "Página 1 do Kael", caption: "", src: "kael-1.png" },
+          { label: "Página 2 do Kael", caption: "", src: "kael-2.png" },
+          { label: "Página 3 do Kael", caption: "", src: "kael-3.png" }
+        ]
+      },
+      {
+        title: "Capítulo Gracie",
+        footer: "Capítulo 7",
+        type: "chapter-double",
+        body: "",
+        images: [
+          { label: "Foto da Gracie 1", caption: "", src: "gracie-1.png" },
+          { label: "Foto da Gracie 2", caption: "To Lessi Olá minha amiga, muitos parabéns! Estou imensamente grata e feliz por celebrar mais um aniversário ao teu lado. Ainda parece que foi ontem que nos conhecemos na Crawford, não me esqueço de nos divertirmos a fazer tudo menos participar nas tramas, contigo ao teu lado tudo se torna mais divertido. Tivemos os nossos altos e baixos, mas todas as amizades passam por momentos mais escuros, felizmente, depois da tempestade vem sempre a bonança, ou o arco-íris, ou o sol, no caso, para mim, quando voltamos a fazer as pazes, vieram as três. Foste tu que estiveste ao meu lado quando a vida complicava, em ti podia confiar tudo e mais mil coisas. Ajudaste-me nos meus dramas e dilemas, apoiaste-me e foste sempre verdadeira. És e sempre serás a Kim, a Madison e a Evie, da minha Aurora e da minha Evangeline, e agora a Lottie da minha Gracie, mas também és a Alessia da minha Catarina. Palavras nunca serão o suficiente para agradecer a tua amizade, é algo infinito e intocável. Todas as tuas vitórias são também as minhas vitórias, todos os teus desgostos são também os meus desgostos. Estarei sempre aqui para te apoiar. Muitos parabéns pelos 22, e que venha a celebrar mais a teu lado! E que o nosso encontro presencial se realize. <3 Com muito carinho, Catarina", src: "gracie-2.png" }
+        ]
+      }
+    ];
+
+    const book = document.getElementById("book");
+    const cover = document.getElementById("cover");
+    const prevPage = document.getElementById("prevPage");
+    const nextPage = document.getElementById("nextPage");
+    const pageTitle = document.getElementById("pageTitle");
+    const pageCount = document.getElementById("pageCount");
+    const pageBody = document.getElementById("pageBody");
+    const pageFooter = document.getElementById("pageFooter");
+    const pageNumber = document.getElementById("pageNumber");
+    const pageTurn = document.getElementById("pageTurn");
+    const audio = document.getElementById("audio");
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImage = document.getElementById("lightboxImage");
+    const lightboxCaption = document.getElementById("lightboxCaption");
+    const lightboxClose = document.getElementById("lightboxClose");
+
+    let isOpen = false;
+    let currentIndex = 0;
+    let isAnimating = false;
+
+    const chapters = [
+      { name: "Capítulo Elodie", index: 3 },
+      { name: "Capítulo Eliza", index: 4 },
+      { name: "Capítulo Ethan", index: 5 },
+      { name: "Capítulo Richard", index: 6 },
+      { name: "Capítulo Giselle", index: 7 },
+      { name: "Capítulo Kael", index: 8 },
+      { name: "Capítulo Gracie", index: 9 }
+    ];
+
+    const renderPage = (index) => {
+      const page = pages[index];
+      pageTitle.textContent = page.title;
+      pageFooter.textContent = page.footer;
+      pageNumber.textContent = index + 1;
+      pageCount.textContent = `${index + 1} / ${pages.length}`;
+      pageBody.className = "page-body";
+
+      if (page.type === "narrator") {
+        pageBody.classList.add("narrator");
+        pageBody.innerHTML = `<p>${page.body.replace(/\n\n/g, "</p><p>")}</p>`;
+      } else if (page.type === "toc") {
+        pageBody.innerHTML = `
+          <h3>Sumário</h3>
+          <p class="instruction">Toque ou clique em um capítulo para ir direto a ele.</p>
+          <div class="toc-list">
+            ${chapters
+              .map(
+                (chapter) => `
+                  <div class="toc-item" data-index="${chapter.index}">
+                    ${chapter.name}
+                    <span>➜</span>
+                  </div>`
+              )
+              .join("")}
+          </div>
+        `;
+      } else if (page.type === "chapter-image") {
+        const imageSize = page.imageSize ? ` ${page.imageSize}` : "";
+        pageBody.innerHTML = `
+          <h3>${page.title}</h3>
+          <div class="chapter-image${imageSize}">
+            <img src="${page.imageSrc}" alt="${page.imageLabel}" />
+            <button class="zoom-button" data-src="${page.imageSrc}" data-label="${page.imageLabel}" data-caption="${page.imageText}">LUPINHA</button>
+          </div>
+          <p class="zoom-hint">${page.zoomHint || "🔍 Toque na imagem para ver em tela cheia."}</p>
+          <p><strong>${page.imageText}</strong></p>
+          <p>${page.body}</p>
+        `;
+      } else if (page.type === "chapter-gallery") {
+        pageBody.innerHTML = `
+          <h3>${page.title}</h3>
+          <p>${page.body}</p>
+          <p class="zoom-hint">🔍 Clique na lupinha para ver a imagem maior.</p>
+          ${page.gallery
+            .map(
+              (item, index) => `
+                <div class="chapter-image">
+                  <img src="${item.src}" alt="${item.label}" />
+                  <button class="zoom-button" data-index="${index}">LUPINHA</button>
+                </div>
+                <p>${item.caption}</p>
+              `
+            )
+            .join("")}
+        `;
+      } else if (page.type === "chapter-double") {
+        pageBody.innerHTML = `
+          <h3>${page.title}</h3>
+          <p>${page.body}</p>
+          <div class="image-stack">
+            ${page.images
+              .map(
+                (item) => `
+                  <div class="chapter-image">
+                    <img src="${item.src}" alt="${item.label}" />
+                    <button class="zoom-button" data-src="${item.src}" data-label="${item.label}" data-caption="${item.caption}">LUPINHA</button>
+                  </div>
+                  <p><strong>${item.caption}</strong></p>
+                `
+              )
+              .join("")}
+          </div>
+        `;
+      } else {
+        pageBody.innerHTML = `
+          <h3>${page.title}</h3>
+          <p>${page.body}</p>
+        `;
+      }
+
+      if (page.type === "toc") {
+        pageBody.querySelectorAll(".toc-item").forEach((item) => {
+          item.addEventListener("click", () => {
+            const target = Number(item.dataset.index);
+            goToPage(target);
+          });
+        });
+      }
+
+      if (page.type === "chapter-gallery") {
+        pageBody.querySelectorAll(".zoom-button").forEach((button) => {
+          button.addEventListener("click", () => {
+            const index = Number(button.dataset.index);
+            const item = page.gallery[index];
+            lightboxImage.src = item.src;
+            lightboxImage.alt = item.label;
+            lightboxCaption.textContent = item.caption;
+            lightbox.classList.add("open");
+            lightbox.setAttribute("aria-hidden", "false");
+          });
+        });
+      }
+
+      pageBody.querySelectorAll(".zoom-button").forEach((button) => {
+        if (button.dataset.index) return;
+        button.addEventListener("click", () => {
+          const src = button.dataset.src;
+          const label = button.dataset.label;
+          const caption = button.dataset.caption;
+          lightboxImage.src = src;
+          lightboxImage.alt = label;
+          lightboxCaption.textContent = caption;
+          lightbox.classList.add("open");
+          lightbox.setAttribute("aria-hidden", "false");
+        });
+      });
+
+      prevPage.disabled = !isOpen || index === 0 || isAnimating;
+      nextPage.disabled = !isOpen || index === pages.length - 1 || isAnimating;
+    };
+
+    const playAudio = () => {
+      audio
+        .play()
+        .catch(() => {
+          console.warn("Autoplay bloqueado. Toque em abrir para iniciar a música.");
+        });
+    };
+
+    const toggleOpen = () => {
+      isOpen = !isOpen;
+      book.classList.toggle("open", isOpen);
+      if (isOpen) {
+        playAudio();
+        renderPage(currentIndex);
+      } else {
+        audio.pause();
+      }
+
+      prevPage.disabled = !isOpen || currentIndex === 0;
+      nextPage.disabled = !isOpen || currentIndex === pages.length - 1;
+    };
+
+    const animateFlip = (direction, onDone) => {
+      isAnimating = true;
+      pageTurn.className = "page-turn";
+      pageTurn.classList.add(direction === "next" ? "flip-next" : "flip-prev");
+      prevPage.disabled = true;
+      nextPage.disabled = true;
+
+      pageTurn.addEventListener(
+        "animationend",
+        () => {
+          pageTurn.className = "page-turn";
+          isAnimating = false;
+          onDone();
+        },
+        { once: true }
+      );
+    };
+
+    const goToPage = (targetIndex) => {
+      if (targetIndex === currentIndex || !isOpen || isAnimating) return;
+      const direction = targetIndex > currentIndex ? "next" : "prev";
+      animateFlip(direction, () => {
+        currentIndex = targetIndex;
+        renderPage(currentIndex);
+      });
+    };
+
+    const next = () => {
+      if (currentIndex < pages.length - 1) {
+        animateFlip("next", () => {
+          currentIndex += 1;
+          renderPage(currentIndex);
+        });
+      }
+    };
+
+    const prev = () => {
+      if (currentIndex > 0) {
+        animateFlip("prev", () => {
+          currentIndex -= 1;
+          renderPage(currentIndex);
+        });
+      }
+    };
+
+    const closeLightbox = () => {
+      lightbox.classList.remove("open");
+      lightbox.setAttribute("aria-hidden", "true");
+      lightboxImage.src = "";
+      lightboxImage.alt = "";
+    };
+
+    cover.addEventListener("click", toggleOpen);
+    nextPage.addEventListener("click", next);
+    prevPage.addEventListener("click", prev);
+    lightboxClose.addEventListener("click", closeLightbox);
+    lightbox.addEventListener("click", (event) => {
+      if (event.target === lightbox) {
+        closeLightbox();
+      }
+    });
+
+    renderPage(currentIndex);
+  </script>
+</body>
+</html>
